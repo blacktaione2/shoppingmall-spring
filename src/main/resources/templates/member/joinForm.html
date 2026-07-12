@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>회원가입</title>
+    <script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <link th:href="@{/css/member.css}" rel="stylesheet">
+    <script th:src="@{/js/member.js}" defer></script>
+</head>
+<body>
+<div th:replace="~{layouts/headerMini}"></div>
+
+<div class="auth-page">
+    <div class="auth">
+        <div class="auth-l">
+            <a th:href="@{/main}" class="auth-logo">SHOP</a>
+            <div class="auth-tag">3초면 충분해요.<br>지금 시작하기.</div>
+            <div class="auth-msg">가입하면 AI 스타일 추천과<br>나만의 쇼핑을 즐길 수 있어요.</div>
+            <div class="spines">
+                <span class="sp"></span><span class="sp"></span><span class="sp"></span>
+                <span class="sp"></span><span class="sp"></span><span class="sp"></span>
+            </div>
+        </div>
+
+        <div class="auth-r">
+            <div class="auth-bar"></div>
+            <div class="auth-title">회원가입</div>
+
+            <div th:if="${msg}" th:text="${msg}"
+                 style="color:#e23744;font-size:13px;font-weight:600;margin-bottom:14px;"></div>
+
+            <!-- 스텝 표시 -->
+            <div class="stepper">
+                <div class="step-dot active" id="dot1"><div class="num">1</div><div class="lbl">약관동의</div></div>
+                <div class="step-bar" id="bar1"></div>
+                <div class="step-dot" id="dot2"><div class="num">2</div><div class="lbl">정보입력</div></div>
+                <div class="step-bar" id="bar2"></div>
+                <div class="step-dot" id="dot3"><div class="num">3</div><div class="lbl">완료</div></div>
+            </div>
+
+            <form th:action="@{/join}" method="post" onsubmit="return validate()">
+                <!-- 합쳐진 주소가 담길 hidden 필드 -->
+                <input type="hidden" name="address" id="address">
+
+                <!-- 1단계: 약관 -->
+                <div class="step-panel show" id="panel1">
+                    <div class="terms">
+                        <label class="terms-all"><input type="checkbox" id="agreeAll" onclick="toggleAll(this)"> 전체 동의합니다</label>
+                        <div class="terms-line"></div>
+                        <label class="terms-item"><input type="checkbox" class="agree req" onchange="syncAll()"><span><b class="req-tag">[필수]</b> 이용약관 동의</span></label>
+                        <label class="terms-item"><input type="checkbox" class="agree req" onchange="syncAll()"><span><b class="req-tag">[필수]</b> 개인정보 수집·이용 동의</span></label>
+                        <label class="terms-item"><input type="checkbox" class="agree" onchange="syncAll()"><span><b class="opt-tag">[선택]</b> 마케팅 정보 수신 동의</span></label>
+                    </div>
+                    <div class="step-actions">
+                        <button type="button" class="btn-main" onclick="goStep2()">다음</button>
+                    </div>
+                </div>
+
+                <!-- 2단계: 정보 입력 -->
+                <div class="step-panel" id="panel2">
+                    <div class="form-row">
+                        <label>아이디</label>
+                        <div class="input-btn-wrap">
+                            <input type="text" id="id" name="id" placeholder="아이디 입력">
+                            <button type="button" class="btn-sub" onclick="idCheck()">중복확인</button>
+                        </div>
+                        <div id="idMsg" class="check-msg"></div>
+                    </div>
+                    <div class="form-row"><label>비밀번호</label><input type="password" id="pwd" name="pwd" placeholder="비밀번호 입력"></div>
+                    <div class="form-row"><label>이름</label><input type="text" id="name" name="name" placeholder="이름 입력"></div>
+                    <div class="form-row">
+                        <label>성별</label>
+                        <div class="gender-wrap">
+                            <label><input type="radio" name="gender" value="M"> 남성</label>
+                            <label><input type="radio" name="gender" value="F"> 여성</label>
+                            <label><input type="radio" name="gender" value="OTHER"> 기타</label>
+                        </div>
+                    </div>
+                    <div class="form-row"><label>생년월일</label><input type="date" id="birthDate" name="birthDate"></div>
+                    <div class="form-row">
+                        <label>이메일</label>
+                        <div class="input-btn-wrap" style="margin-bottom:8px;">
+                            <input type="email" id="email" name="email" placeholder="이메일 입력">
+                            <button type="button" class="btn-sub" onclick="sendCode()">인증번호 발송</button>
+                        </div>
+                        <div class="input-btn-wrap">
+                            <input type="text" id="authcode" placeholder="인증번호 6자리 입력">
+                            <button type="button" class="btn-sub" onclick="verifyCode()">확인</button>
+                        </div>
+                        <div id="emailMsg" class="check-msg"></div>
+                    </div>
+                    <div class="form-row"><label>전화번호</label><input type="text" id="phone" name="phone" placeholder="010-0000-0000"></div>
+                    <div class="form-row">
+                        <label>주소</label>
+                        <div class="input-btn-wrap" style="margin-bottom:8px;">
+                            <input type="text" id="postcode" placeholder="우편번호" readonly>
+                            <button type="button" class="btn-sub" onclick="searchAddr()">주소검색</button>
+                        </div>
+                        <input type="text" id="addr1" placeholder="기본주소" readonly style="margin-bottom:8px;">
+                        <input type="text" id="addr2" placeholder="상세주소 입력">
+                    </div>
+
+                    <div class="step-actions">
+                        <button type="button" class="btn-ghost" onclick="goStep1()">이전</button>
+                        <button type="submit" class="btn-main">가입하기</button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="bottom-link">이미 계정이 있으신가요? <a th:href="@{/loginForm}">로그인</a></div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layouts/footer}"></div>
+
+<script>
+    function goStep2() {
+        const requireds = document.querySelectorAll(".agree.req");
+        for (const c of requireds) {
+            if (!c.checked) { alert("필수 약관에 모두 동의해주세요."); return; }
+        }
+        document.getElementById("panel1").classList.remove("show");
+        document.getElementById("panel2").classList.add("show");
+        document.getElementById("dot1").classList.remove("active");
+        document.getElementById("dot1").classList.add("done");
+        document.getElementById("bar1").classList.add("done");
+        document.getElementById("dot2").classList.add("active");
+        window.scrollTo(0, 0);
+    }
+    function goStep1() {
+        document.getElementById("panel2").classList.remove("show");
+        document.getElementById("panel1").classList.add("show");
+        document.getElementById("dot2").classList.remove("active");
+        document.getElementById("dot1").classList.remove("done");
+        document.getElementById("dot1").classList.add("active");
+        document.getElementById("bar1").classList.remove("done");
+        window.scrollTo(0, 0);
+    }
+</script>
+
+<!-- 플로팅 AI 챗봇 (데스크톱: /chatForm 팝업 열기 / 모바일: 인라인 패널) -->
+<div th:replace="~{fragments/chatbot :: chatbot}"></div>
+</body>
+</html>

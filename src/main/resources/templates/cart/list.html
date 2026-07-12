@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head th:replace="~{fragments/header :: head('장바구니 | KG Shop')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main class="container" style="max-width:860px;margin:40px auto;">
+    <h2 style="margin-bottom:20px;">🛒 장바구니</h2>
+
+    <div th:if="${msg}" class="alert alert-success" th:text="${msg}"></div>
+
+    <!-- 비어 있을 때 -->
+    <div th:if="${#lists.isEmpty(cartList)}"
+         style="text-align:center;padding:60px 0;color:#888;">
+        <div style="font-size:48px;">🛒</div>
+        <p style="margin:14px 0 24px;">장바구니가 비어 있습니다.</p>
+        <a href="/product/list" class="btn btn-primary">상품 보러 가기</a>
+    </div>
+
+    <!-- 목록 -->
+    <div th:unless="${#lists.isEmpty(cartList)}">
+        <table class="table" style="width:100%;border-collapse:collapse;">
+            <thead>
+            <tr style="border-bottom:2px solid #eee;text-align:left;">
+                <th style="padding:10px;">상품</th>
+                <th style="padding:10px;">단가</th>
+                <th style="padding:10px;text-align:center;">수량</th>
+                <th style="padding:10px;text-align:right;">합계</th>
+                <th style="padding:10px;"></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${cartList}" style="border-bottom:1px solid #f2f2f2;">
+                <td style="padding:12px 10px;">
+                    <a th:href="@{/product/detail(id=${row.product.productId})}"
+                       th:text="${row.product.name}"
+                       style="text-decoration:none;color:inherit;font-weight:600;">상품명</a>
+                    <div style="font-size:12px;color:#999;" th:text="${row.product.category}">카테고리</div>
+                </td>
+                <td style="padding:12px 10px;"
+                    th:text="${#numbers.formatInteger(row.product.price, 1, 'COMMA')} + '원'">0원</td>
+                <td style="padding:12px 10px;text-align:center;white-space:nowrap;">
+                    <form th:action="@{'/cart/decrease/' + ${row.cart.id}}" method="post" style="display:inline;">
+                        <button type="submit" class="btn btn-sm">−</button>
+                    </form>
+                    <span style="display:inline-block;min-width:32px;text-align:center;"
+                          th:text="${row.cart.quantity}">1</span>
+                    <form th:action="@{'/cart/increase/' + ${row.cart.id}}" method="post" style="display:inline;">
+                        <button type="submit" class="btn btn-sm">＋</button>
+                    </form>
+                </td>
+                <td style="padding:12px 10px;text-align:right;font-weight:600;"
+                    th:text="${#numbers.formatInteger(row.lineTotal, 1, 'COMMA')} + '원'">0원</td>
+                <td style="padding:12px 10px;text-align:right;">
+                    <form th:action="@{'/cart/delete/' + ${row.cart.id}}" method="post">
+                        <button type="submit" class="btn btn-sm btn-danger">삭제</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;">
+            <div style="font-size:18px;">
+                총 결제 예정 금액:
+                <strong th:text="${#numbers.formatInteger(totalPrice, 1, 'COMMA')} + '원'"
+                        style="color:var(--primary, #2563eb);">0원</strong>
+            </div>
+            <form th:action="@{/orders/checkout}" method="post" id="checkout-form">
+                <button type="submit" class="btn btn-primary" style="padding:10px 28px;">
+                    전체 주문하기
+                </button>
+            </form>
+            <script>
+                // [멱등성 1차 방어] 더블클릭 중복 주문 방지 — detail.js 와 동일 패턴
+                (function () {
+                    var form = document.getElementById("checkout-form");
+                    if (!form) return;
+                    form.addEventListener("submit", function () {
+                        setTimeout(function () {
+                            form.querySelectorAll('button[type="submit"]').forEach(function (b) {
+                                b.disabled = true;
+                            });
+                        }, 0);
+                    });
+                    window.addEventListener("pageshow", function () {
+                        form.querySelectorAll('button[type="submit"]').forEach(function (b) {
+                            b.disabled = false;
+                        });
+                    });
+                })();
+            </script>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<div th:replace="~{fragments/chatbot :: chatbot}"></div>
+</body>
+</html>

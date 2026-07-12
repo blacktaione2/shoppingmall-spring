@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('상품 센터')}"></head>
+<body>
+<div th:replace="~{fragments/header :: header}"></div>
+<main class="container">
+    <div th:replace="~{fragments/banner :: banner}"></div>
+
+    <h2 class="section-title">카테고리</h2>
+    <div class="category-cards">
+        <a th:href="@{/product/list(category='상의')}"><span class="icon">👕</span>상의</a>
+        <a th:href="@{/product/list(category='하의')}"><span class="icon">👖</span>하의</a>
+        <a th:href="@{/product/list(category='신발')}"><span class="icon">👟</span>신발</a>
+        <a th:href="@{/product/list(category='아우터')}"><span class="icon">🧥</span>아우터</a>
+        <a th:href="@{/product/list(category='전자기기')}"><span class="icon">💻</span>전자기기</a>
+        <a th:href="@{/product/list(category='뷰티')}"><span class="icon">💄</span>뷰티</a>
+    </div>
+    <a th:href="@{/product/list}" class="btn btn-primary">전체 상품 보기</a>
+</main>
+<div th:replace="~{fragments/footer :: footer}"></div>
+<div th:replace="~{fragments/chatbot :: chatbot}"></div>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+<style>
+.kg-header{position:fixed;top:0;left:0;right:0;z-index:1000;background:#fff;border-bottom:1px solid #ededee;font-family:'Pretendard','Apple SD Gothic Neo','Noto Sans KR',-apple-system,sans-serif}
+.kg-header-inner{display:flex;align-items:center;gap:18px;height:60px;max-width:1400px;margin:0 auto;padding:0 40px}
+.kg-logo{font-size:21px;font-weight:700;color:#18181b;letter-spacing:-.02em;text-decoration:none;white-space:nowrap}
+.kg-logo span{color:#e23744}
+.kg-search{flex:1;display:flex;align-items:center;gap:8px;background:#f6f6f7;border-radius:9px;padding:0 14px;height:40px;max-width:440px}
+.kg-search i{font-size:18px;color:#9a9aa2}
+.kg-search input{flex:1;border:none;background:none;outline:none;font-size:14px;color:#18181b;font-family:inherit}
+.kg-search input::placeholder{color:#9a9aa2}
+.kg-nav{display:flex;align-items:center;gap:4px;margin-left:auto}
+.kg-nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 12px;color:#54545c;text-decoration:none;font-size:11px;border-radius:8px;transition:color .15s,background .15s}
+.kg-nav a:hover{color:#e23744;background:#f6f6f7}
+.kg-nav a i{font-size:20px}
+.kg-user-name{font-size:13px;font-weight:600;color:#18181b;padding:0 10px}
+.kg-search{position:relative}
+.kg-search-hint{display:none;position:absolute;top:100%;left:0;margin-top:4px;font-size:12px;color:#e23744;background:#fff;padding:4px 10px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.08);white-space:nowrap;z-index:10}
+.kg-search-hint.show{display:block}
+.kg-search-btn{border:none;background:transparent;cursor:pointer;padding:0;display:flex;align-items:center;color:inherit;font-size:inherit}
+</style>
+</head>
+<body>
+<header class="kg-header">
+  <div class="kg-header-inner">
+    <a th:href="@{/main}" class="kg-logo">SHOP</a>
+    <form th:action="@{/search}" method="get" class="kg-search" id="kg-search-form">
+      <button type="submit" class="kg-search-btn" aria-label="검색"><i class="ti ti-search"></i></button>
+      <input type="text" name="keyword" id="kg-search-input" placeholder="어떤 상품을 찾으세요?" autocomplete="off" />
+      <span class="kg-search-hint" id="kg-search-hint">검색어를 입력해주세요</span>
+    </form>
+    <script>
+        (function () {
+            var form = document.getElementById('kg-search-form');
+            var input = document.getElementById('kg-search-input');
+            var hint = document.getElementById('kg-search-hint');
+            var hideTimer = null;
+            if (!form || !input || !hint) return;
+            form.addEventListener('submit', function (e) {
+                if (input.value.trim() === '') {
+                    e.preventDefault();
+                    hint.classList.add('show');
+                    input.focus();
+                    clearTimeout(hideTimer);
+                    hideTimer = setTimeout(function () { hint.classList.remove('show'); }, 2000);
+                }
+            });
+            input.addEventListener('input', function () { hint.classList.remove('show'); });
+        })();
+    </script>
+    <nav class="kg-nav">
+      <th:block th:if="${session.memId != null}">
+        <span class="kg-user-name" th:text="${session.memName} + '님'">홍길동님</span>
+        <a th:href="@{/mypage}"><i class="ti ti-user"></i>마이페이지</a>
+        <a th:href="@{/logout}" onclick="return confirm('로그아웃하시겠습니까?')"><i class="ti ti-logout"></i>로그아웃</a>
+      </th:block>
+      <th:block th:unless="${session.memId != null}">
+        <a th:href="@{/loginForm}"><i class="ti ti-user"></i>로그인</a>
+        <a th:href="@{/joinForm}"><i class="ti ti-user-plus"></i>회원가입</a>
+      </th:block>
+      <a th:href="@{/cart}"><i class="ti ti-shopping-bag"></i>장바구니</a>
+      <a th:href="@{/chatForm}"><i class="ti ti-message-chatbot"></i>AI 상담</a>
+    </nav>
+  </div>
+</header>
+</body>
+</html>

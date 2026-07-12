@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>아이디 찾기 결과</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <link th:href="@{/css/member.css}" rel="stylesheet">
+</head>
+<body>
+<div th:replace="~{layouts/headerMini}"></div>
+
+<div class="card-page">
+    <div class="card-box">
+        <div class="card-icon success"><i class="ti ti-circle-check"></i></div>
+        <div class="card-title">아이디 찾기 완료</div>
+        <p class="card-desc">회원님의 아이디는 아래와 같습니다.</p>
+        <div class="result-box" th:text="${id}">hong123</div>
+        <a th:href="@{/loginForm}" class="btn-main">로그인하러 가기</a>
+        <a th:href="@{/findPwdForm}" class="card-sub-link">비밀번호 찾기</a>
+    </div>
+</div>
+
+<div th:replace="~{layouts/footer}"></div>
+
+<!-- 플로팅 AI 챗봇 (데스크톱: /chatForm 팝업 열기 / 모바일: 인라인 패널) -->
+<div th:replace="~{fragments/chatbot :: chatbot}"></div>
+</body>
+</html>

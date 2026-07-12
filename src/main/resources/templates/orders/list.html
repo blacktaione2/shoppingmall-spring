@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head th:replace="~{fragments/header :: head('주문내역 | KG Shop')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main class="container" style="max-width:860px;margin:40px auto;">
+    <h2 style="margin-bottom:20px;">📦 주문내역</h2>
+
+    <div th:if="${#lists.isEmpty(orders)}"
+         style="text-align:center;padding:60px 0;color:#888;">
+        <div style="font-size:48px;">📦</div>
+        <p style="margin:14px 0 24px;">주문 내역이 없습니다.</p>
+        <a href="/product/list" class="btn btn-primary">상품 보러 가기</a>
+    </div>
+
+    <table th:unless="${#lists.isEmpty(orders)}" class="table"
+           style="width:100%;border-collapse:collapse;">
+        <thead>
+        <tr style="border-bottom:2px solid #eee;text-align:left;">
+            <th style="padding:10px;">주문번호</th>
+            <th style="padding:10px;">주문일시</th>
+            <th style="padding:10px;">상태</th>
+            <th style="padding:10px;text-align:right;">결제금액</th>
+            <th style="padding:10px;"></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="order : ${orders}" style="border-bottom:1px solid #f2f2f2;">
+            <td style="padding:12px 10px;font-weight:600;" th:text="'#' + ${order.orderId}">#1</td>
+            <td style="padding:12px 10px;color:#666;"
+                th:text="${#temporals.format(order.orderDate, 'yyyy-MM-dd HH:mm')}">2026-01-01</td>
+            <td style="padding:12px 10px;" th:text="${order.statusLabel}">결제대기</td>
+            <td style="padding:12px 10px;text-align:right;font-weight:600;"
+                th:text="${#numbers.formatInteger(order.totalPrice, 1, 'COMMA')} + '원'">0원</td>
+            <td style="padding:12px 10px;text-align:right;">
+                <a th:href="@{'/orders/' + ${order.orderId}}" class="btn btn-sm btn-outline-primary">상세</a>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <p style="margin-top:20px;color:#999;font-size:13px;">
+        💬 챗봇에서 "주문 조회해줘"라고 물어봐도 최근 주문을 확인할 수 있어요.
+    </p>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<div th:replace="~{fragments/chatbot :: chatbot}"></div>
+</body>
+</html>

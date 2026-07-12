@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('ShoppingMall')}"></head>
+<body>
+<div th:replace="~{fragments/header :: header}"></div>
+
+<div th:if="${msg == 'login_success'}" class="toast toast-success" id="flash-toast">로그인되었습니다.</div>
+<div th:if="${msg == 'logout_success'}" class="toast toast-success" id="flash-toast">로그아웃되었습니다.</div>
+<div th:if="${msg == 'withdraw_success'}" class="toast toast-success" id="flash-toast">회원 탈퇴가 완료되었습니다.</div>
+
+
+<main class="container">
+    <div th:replace="~{fragments/banner :: banner}"></div>
+
+    <h2 class="section-title">카테고리</h2>
+    <div class="category-cards">
+        <a th:href="@{/product/list(category='상의')}"><span class="icon">👕</span>상의</a>
+        <a th:href="@{/product/list(category='하의')}"><span class="icon">👖</span>하의</a>
+        <a th:href="@{/product/list(category='신발')}"><span class="icon">👟</span>신발</a>
+        <a th:href="@{/product/list(category='아우터')}"><span class="icon">🧥</span>아우터</a>
+        <a th:href="@{/product/list(category='전자기기')}"><span class="icon">💻</span>전자기기</a>
+        <a th:href="@{/product/list(category='뷰티')}"><span class="icon">💄</span>뷰티</a>
+    </div>
+
+    <div class="home-section">
+        <div class="marquee-panel">
+            <div class="home-section-head">
+                <div>
+                    <h2 class="section-title marquee-title">이런 상품들이 있어요!</h2>
+                    <p class="marquee-subtitle">지금 매장에 있는 다양한 상품을 둘러보세요</p>
+                </div>
+            </div>
+            <div class="marquee-wrap">
+                <button type="button" class="marquee-arrow marquee-arrow-left" aria-label="이전 상품">&lsaquo;</button>
+                <div class="marquee-viewport">
+                <div class="marquee-track">
+                <a class="product-card marquee-card" th:each="product : ${randomProducts}"
+                   th:href="@{/product/detail(id=${product.productId})}">
+                    <div class="thumb">
+                        <img th:if="${product.imageUrl != null and !product.imageUrl.isEmpty()}"
+                             th:src="${product.imageUrl}" th:alt="${product.name}">
+                        <span th:unless="${product.imageUrl != null and !product.imageUrl.isEmpty()}">이미지 준비중</span>
+                    </div>
+                    <div class="body">
+                        <span class="cat" th:text="${product.category}">카테고리</span>
+                        <span class="name" th:text="${product.name}">상품명</span>
+                        <span class="price"
+                              th:text="${#numbers.formatInteger(product.price, 0, 'COMMA') + '원'}">0원</span>
+                        <span class="stock-ok"
+                              th:if="${product.stockQuantity != null and product.stockQuantity >= 10}">재고 충분</span>
+                        <span class="stock-low"
+                              th:if="${product.stockQuantity != null and product.stockQuantity > 0 and product.stockQuantity < 10}"
+                              th:text="'재고 ' + ${product.stockQuantity} + '개 남음'">재고 5개 남음</span>
+                        <span class="soldout"
+                              th:if="${product.stockQuantity == null or product.stockQuantity <= 0}">품절</span>
+                    </div>
+                </a>
+                <!-- 끊김 없는 무한 루프를 위해 동일한 목록을 한 번 더 붙임 -->
+                <a class="product-card marquee-card" th:each="product : ${randomProducts}"
+                   th:href="@{/product/detail(id=${product.productId})}" aria-hidden="true" tabindex="-1">
+                    <div class="thumb">
+                        <img th:if="${product.imageUrl != null and !product.imageUrl.isEmpty()}"
+                             th:src="${product.imageUrl}" th:alt="${product.name}">
+                        <span th:unless="${product.imageUrl != null and !product.imageUrl.isEmpty()}">이미지 준비중</span>
+                    </div>
+                    <div class="body">
+                        <span class="cat" th:text="${product.category}">카테고리</span>
+                        <span class="name" th:text="${product.name}">상품명</span>
+                        <span class="price"
+                              th:text="${#numbers.formatInteger(product.price, 0, 'COMMA') + '원'}">0원</span>
+                        <span class="stock-ok"
+                              th:if="${product.stockQuantity != null and product.stockQuantity >= 10}">재고 충분</span>
+                        <span class="stock-low"
+                              th:if="${product.stockQuantity != null and product.stockQuantity > 0 and product.stockQuantity < 10}"
+                              th:text="'재고 ' + ${product.stockQuantity} + '개 남음'">재고 5개 남음</span>
+                        <span class="soldout"
+                              th:if="${product.stockQuantity == null or product.stockQuantity <= 0}">품절</span>
+                    </div>
+                </a>
+            </div>
+                </div>
+                <button type="button" class="marquee-arrow marquee-arrow-right" aria-label="다음 상품">&rsaquo;</button>
+            </div>
+        </div>
+    </div>
+
+    <a class="home-viewall-banner" th:href="@{/product/list}">
+        <span class="home-viewall-text">
+            <strong>전체 상품 보기</strong>
+            <span class="home-viewall-sub">모든 카테고리의 상품을 한번에 확인해보세요</span>
+        </span>
+        <span class="home-viewall-arrow">&rsaquo;</span>
+    </a>
+</main>
+
+<script th:src="@{/js/main.js}"></script>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+<div th:replace="~{fragments/chatbot :: chatbot}"></div>
+</body>
+</html>

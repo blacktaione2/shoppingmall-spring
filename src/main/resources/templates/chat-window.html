@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 쇼핑 도우미</title>
+
+  <!-- fragments/header :: head(title) 와 동일한 계약으로 챗봇 설정 주입
+       (이 페이지는 팝업/단독 페이지라 공용 헤더를 쓰지 않고 직접 선언) -->
+  <meta name="fastapi-base-url" th:content="${@environment.getProperty('fastapi.public-url')}">
+  <meta name="chat-token" th:content="${session.chatToken != null ? session.chatToken : ''}">
+
+  <style>
+    /* fragments/chatbot.html 의 패널(.cb-inner) 스타일을 "창 전체" 레이아웃으로 이식.
+       클래스 이름은 fragment 와 동일하게 유지해 chat-window.js(chatbot.js 파생)가
+       같은 셀렉터로 동작하게 한다. */
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      height: 100%;
+      font-family: 'Pretendard','Apple SD Gothic Neo','Noto Sans KR',-apple-system,sans-serif;
+      color: #222;
+      background: #f5f5f5;
+    }
+
+    .cb-window {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;   /* 구형 브라우저 폴백 */
+      height: 100dvh;  /* 모바일 주소창 변화 대응 */
+    }
+
+    .cb-header {
+      background: #fff;
+      border-bottom: 1px solid #eee;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .cb-header-left { display: flex; align-items: center; gap: 10px; }
+    .cb-header-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: #2563eb;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+    }
+    .cb-header-title { font-size: 14px; font-weight: 700; color: #111; }
+    .cb-header-subtitle { font-size: 11px; color: #aaa; margin-top: 1px; }
+    .cb-header-btns { display: flex; gap: 6px; }
+    .cb-header-btns button {
+      border: none; background: transparent; cursor: pointer;
+      font-size: 12px; color: #999; font-family: inherit;
+      padding: 4px 6px; border-radius: 6px;
+    }
+    .cb-header-btns button:hover { background: #f0f0f0; color: #555; }
+    .cb-header-btns .cb-reset {
+      font-size: 15px;
+      padding: 4px 8px;
+    }
+
+    #cb-body {
+      flex: 1; overflow-y: auto;
+      padding: 16px;
+      display: flex; flex-direction: column; gap: 8px;
+      overscroll-behavior: contain;
+    }
+
+    .cb-msg {
+      max-width: 80%;
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .cb-msg.user {
+      align-self: flex-end;
+      background: #2563eb;
+      color: #fff;
+      border-top-right-radius: 4px;
+    }
+    .cb-msg.bot {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid #eee;
+      border-top-left-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .cb-msg.error {
+      align-self: flex-start;
+      background: #fff3f3;
+      border: 1px solid #fcc;
+      color: #c00;
+      border-top-left-radius: 4px;
+    }
+
+    #cb-quick {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      padding: 0 16px 12px;
+    }
+    #cb-quick button {
+      padding: 6px 11px; border: 1px solid #2563eb;
+      border-radius: 18px; font-size: 11px; color: #2563eb;
+      background: #fff; cursor: pointer; font-family: inherit;
+      transition: background 0.15s, color 0.15s;
+    }
+    #cb-quick button:hover { background: #2563eb; color: #fff; }
+
+    #cb-guest-note {
+      font-size: 11px; color: #999;
+      padding: 6px 16px 10px;
+      background: #fafafa;
+      border-top: 1px solid #eee;
+      flex-shrink: 0;
+    }
+
+    .cb-footer {
+      background: #fff; border-top: 1px solid #eee;
+      padding: 12px 14px; flex-shrink: 0;
+    }
+    .cb-input-wrap { display: flex; gap: 8px; align-items: flex-end; }
+    #cb-input {
+      flex: 1; border: 1.5px solid #eee; border-radius: 10px;
+      padding: 10px 13px; font-size: 13px; font-family: inherit;
+      resize: none; outline: none; line-height: 1.5;
+      max-height: 90px; transition: border-color 0.15s;
+    }
+    #cb-input:focus { border-color: #2563eb; }
+    #cb-send {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: #2563eb; color: #fff; border: none;
+      cursor: pointer; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: background 0.15s;
+    }
+    #cb-send:hover { background: #1d4ed8; }
+    #cb-send:disabled { background: #ddd; cursor: default; }
+  </style>
+</head>
+<body>
+
+<div class="cb-window">
+
+  <div class="cb-header">
+    <div class="cb-header-left">
+      <div class="cb-header-avatar">💬</div>
+      <div>
+        <div class="cb-header-title">AI 쇼핑 도우미</div>
+        <div class="cb-header-subtitle">무엇이든 물어보세요</div>
+      </div>
+    </div>
+    <div class="cb-header-btns">
+      <button type="button" class="cb-reset" title="대화 초기화" aria-label="대화 초기화">🗑️</button>
+    </div>
+  </div>
+
+  <div id="cb-body">
+    <div class="cb-msg bot">안녕하세요! 찾으시는 상품이나 궁금한 점을 편하게 물어보세요. 😊</div>
+  </div>
+
+  <div id="cb-quick">
+    <button type="button">겨울에 따뜻한 옷 추천해줘</button>
+    <button type="button">5만원 이하 상의 보여줘</button>
+    <button type="button">배송 얼마나 걸려요?</button>
+  </div>
+
+  <div id="cb-guest-note" style="display:none;">
+    ※ 비로그인 상태에서는 주문 조회를 제외한 기능만 이용할 수 있어요.
+  </div>
+
+  <div class="cb-footer">
+    <div class="cb-input-wrap">
+      <textarea id="cb-input" placeholder="메시지를 입력하세요..." autocomplete="off" rows="1"></textarea>
+      <button id="cb-send">➤</button>
+    </div>
+  </div>
+
+</div>
+
+<script th:src="@{/js/chat-window.js}"></script>
+</body>
+</html>

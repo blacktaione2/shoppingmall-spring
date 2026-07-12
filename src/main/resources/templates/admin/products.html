@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('상품 관리')}"></head>
+<body>
+<div th:replace="~{fragments/header :: header}"></div>
+<main class="container">
+    <div th:if="${msg}" class="toast toast-success" th:text="${msg}"></div>
+    <div th:if="${warn}" class="toast toast-warn" th:text="${warn}"></div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 class="section-title" style="margin:0;">상품 관리 (관리자)</h2>
+        <div style="display:flex;gap:10px;">
+            <a th:href="@{/product/form}" class="btn btn-primary">+ 상품 등록</a>
+            <form th:action="@{/admin/products/reindex-all}" method="post" style="display:inline;"
+                  onsubmit="return confirm('ChromaDB 전체 재색인을 요청할까요? 상품 수에 따라 시간이 걸릴 수 있습니다.');">
+                <button type="submit" class="btn">AI 검색 전체 재색인</button>
+            </form>
+        </div>
+    </div>
+
+    <p style="font-size:13px;color:var(--muted);margin:8px 0 20px;">
+        ※ 상품 등록/수정/삭제 시 FastAPI 색인이 자동 동기화됩니다. 동기화 실패 경고가 보이면 '전체 재색인'을 실행하세요.
+    </p>
+
+    <div th:if="${productList == null or productList.isEmpty()}" class="empty">
+        등록된 상품이 없습니다.
+    </div>
+
+    <table class="table" th:unless="${productList == null or productList.isEmpty()}">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>상품명</th>
+                <th>카테고리</th>
+                <th class="r">가격</th>
+                <th class="c">재고</th>
+                <th class="c">상태</th>
+                <th class="c">관리</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="product : ${productList}">
+                <td th:text="${product.productId}">1</td>
+                <td>
+                    <a th:href="@{/product/detail(id=${product.productId})}" th:text="${product.name}">상품명</a>
+                </td>
+                <td th:text="${product.category}">카테고리</td>
+                <td class="r" th:text="${#numbers.formatInteger(product.price, 0, 'COMMA') + '원'}">0원</td>
+                <td class="c" th:text="${product.stockQuantity}">0</td>
+                <td class="c" th:text="${product.status}">ACTIVE</td>
+                <td class="c">
+                    <a th:href="@{/product/edit(id=${product.productId})}" class="btn btn-sm">수정</a>
+                    <a th:href="@{/product/delete(id=${product.productId})}" class="btn btn-danger btn-sm"
+                       onclick="return confirm('정말 삭제하시겠습니까? AI 검색 색인에서도 제거됩니다.');">삭제</a>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</main>
+<div th:replace="~{fragments/footer :: footer}"></div>
+<div th:replace="~{fragments/chatbot :: chatbot}"></div>
+</body>
+</html>

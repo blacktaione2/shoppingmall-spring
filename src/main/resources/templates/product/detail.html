@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('상품 상세')}"></head>
+<body>
+<div th:replace="~{fragments/header :: header}"></div>
+<main class="container">
+    <div th:if="${msg}" class="alert alert-success" th:text="${msg}"></div>
+
+    <div class="detail">
+        <div class="thumb">
+            <img th:if="${product.imageUrl != null and !product.imageUrl.isEmpty()}"
+                 th:src="${product.imageUrl}" th:alt="${product.name}">
+            <span th:unless="${product.imageUrl != null and !product.imageUrl.isEmpty()}">이미지 준비중</span>
+        </div>
+        <div>
+            <div style="display:flex;align-items:baseline;justify-content:space-between;">
+                <a class="cat"
+                   th:href="@{/product/list(category=${product.category})}"
+                   th:text="${product.category}">카테고리</a>
+                <a class="detail-back-link" th:href="@{/product/list}">&lsaquo; 목록으로</a>
+            </div>
+            <h2 class="detail-title" th:text="${product.name}">상품명</h2>
+            <div class="price" th:text="${#numbers.formatInteger(product.price, 0, 'COMMA') + '원'}">0원</div>
+
+            <p class="detail-sub" style="color:var(--muted);"
+               th:if="${product.manufacturer != null and !product.manufacturer.isEmpty()}"
+               th:text="'제조사: ' + ${product.manufacturer}"></p>
+
+            <span class="stock-ok" th:if="${product.stockQuantity > 9}"
+                  th:text="'재고 ' + ${product.stockQuantity} + '개'">재고 충분</span>
+            <span class="stock-low" th:if="${product.stockQuantity > 0 and product.stockQuantity <= 9}"
+                  th:text="'재고 ' + ${product.stockQuantity} + '개 남음'">재고 임박</span>
+            <span class="soldout" th:unless="${product.stockQuantity > 0}">품절된 상품입니다</span>
+
+            <form th:action="@{/cart/add}" method="post" class="detail-actions" id="order-form"
+                  th:data-login-url="@{/member/loginForm}"
+                  th:data-unit-price="${product.price}">
+                <input type="hidden" name="productId" th:value="${product.productId}">
+                <input type="hidden" id="login-status" th:value="${session.loginMember != null}">
+                <div class="field inline" style="max-width:fit-content;align-items:center;">
+                    <label style="margin:0;display:inline-block;white-space:nowrap;font-size:15px;">수량</label>
+                    <div class="qty-stepper">
+                        <button type="button" id="qty-minus" class="qty-btn"
+                                th:disabled="${product.stockQuantity == 0}">−</button>
+                        <input type="number" name="count" id="qty-input" value="1" min="1"
+                               th:max="${product.stockQuantity > 0 ? product.stockQuantity : 1}"
+                               th:disabled="${product.stockQuantity == 0}"
+                               class="qty-input">
+                        <button type="button" id="qty-plus" class="qty-btn"
+                                th:disabled="${product.stockQuantity == 0}">+</button>
+                    </div>
+                    <span id="qty-total" class="qty-total"
+                          th:text="${product.stockQuantity > 0} ? ('총 ' + ${#numbers.formatInteger(product.price, 0, 'COMMA')} + '원') : ''"></span>
+                </div>
+                <div class="detail-actions-buttons">
+                    <button type="submit" class="btn btn-primary"
+                            th:disabled="${product.stockQuantity == 0}">장바구니 담기</button>
+                    <button type="submit" formaction="/order/direct" class="btn btn-outline-primary"
+                            th:disabled="${product.stockQuantity == 0}">바로 구매하기</button>
+                </div>
+            </form>
+
+            <div class="desc-wrap collapsed" id="desc-wrap">
+                <div class="desc" id="desc-text" th:text="${product.description}">상품 설명</div>
+                <button type="button" class="desc-toggle" id="desc-toggle" hidden>더 보기</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="related-panel" th:if="${relatedProducts != null and !relatedProducts.isEmpty()}">
+        <div class="home-section-head">
+            <h3 class="section-title" th:text="|'${product.category}' 카테고리의 다른 상품|">이런 상품도 있어요</h3>
+            <a class="home-more-link" th:href="@{/product/list(category=${product.category})}">카테고리 더보기 &rsaquo;</a>
+        </div>
+        <div class="related-wrap">
+            <button type="button" class="marquee-arrow marquee-arrow-left" id="related-prev" aria-label="이전 상품">&lsaquo;</button>
+            <div class="related-viewport" id="related-viewport">
+                <div class="related-track">
+                    <a th:each="p : ${relatedProducts}"
+                       th:href="@{/product/detail(id=${p.productId})}"
+                       class="product-card marquee-card">
+                        <div class="thumb">
+                            <img th:if="${p.imageUrl != null and !p.imageUrl.isEmpty()}"
+                                 th:src="${p.imageUrl}" th:alt="${p.name}">
+                            <span th:unless="${p.imageUrl != null and !p.imageUrl.isEmpty()}">이미지 준비중</span>
+                        </div>
+                        <div class="body">
+                            <span class="cat" th:text="${p.category}">카테고리</span>
+                            <span class="name" th:text="${p.name}">상품명</span>
+                            <span class="price" th:text="${#numbers.formatInteger(p.price, 0, 'COMMA') + '원'}">0원</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            <button type="button" class="marquee-arrow marquee-arrow-right" id="related-next" aria-label="다음 상품">&rsaquo;</button>
+        </div>
+    </div>
+</main>
+<script th:src="@{/js/product/detail.js}"></script>
+<div th:replace="~{fragments/footer :: footer}"></div>
+<div th:replace="~{fragments/chatbot :: chatbot}"></div>
+</body>
+</html>

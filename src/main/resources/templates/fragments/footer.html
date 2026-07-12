@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<footer th:fragment="footer" class="site-footer">
+
+    <style>
+        .site-footer {
+            background: #1f2937;
+            color: #d1d5db;
+            margin-top: 40px;
+            padding: 0;
+        }
+        .footer-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 48px 24px 32px;
+        }
+        .footer-cols {
+            display: grid;
+            grid-template-columns: 1.6fr 1fr 1fr;
+            gap: 32px;
+            padding-bottom: 32px;
+        }
+        .footer-col-title {
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            margin: 0 0 14px;
+            letter-spacing: 0.3px;
+        }
+        .footer-brand-name {
+            color: #fff;
+            font-size: 16px;
+            font-weight: 700;
+            margin: 0 0 8px;
+        }
+        .footer-brand-desc {
+            font-size: 12.5px;
+            line-height: 1.7;
+            color: #9ca3af;
+            margin: 0;
+        }
+        .footer-links {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .footer-links li { margin-bottom: 9px; }
+        .footer-links span {
+            color: #9ca3af;
+            font-size: 12.5px;
+        }
+        .footer-cs-phone {
+            color: #fff;
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 4px;
+        }
+        .footer-cs-time {
+            font-size: 12px;
+            color: #9ca3af;
+            margin: 0 0 14px;
+        }
+        .footer-bottom {
+            border-top: 1px solid #374151;
+            padding-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 12px;
+            color: #6b7280;
+        }
+        @media (max-width: 720px) {
+            .footer-cols { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+
+    <div class="footer-inner">
+        <div class="footer-cols">
+            <div>
+                <p class="footer-brand-name">ShoppingMall</p>
+                <p class="footer-brand-desc">
+                    일상의 스타일을 완성하는 온라인 스토어.<br>
+                    AI 쇼핑 도우미가 딱 맞는 상품을 찾아드려요.
+                </p>
+            </div>
+
+            <div>
+                <p class="footer-col-title">고객센터</p>
+                <p class="footer-cs-phone">1588-0000</p>
+                <p class="footer-cs-time">평일 09:00 - 18:00<br>(주말·공휴일 휴무)</p>
+            </div>
+
+            <div>
+                <p class="footer-col-title">이용안내</p>
+                <!-- 아직 실제 페이지가 없어서 링크 기능은 빼고 텍스트만 표시 -->
+                <ul class="footer-links">
+                    <li><span>이용약관</span></li>
+                    <li><span>개인정보처리방침</span></li>
+                    <li><span>자주 묻는 질문</span></li>
+                    <li><span>1:1 문의</span></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <span>© 2026 ShoppingMall · 생성형 AI 기반 서비스 개발자 양성 과정 3팀</span>
+            <span>사업자등록번호 000-00-00000 · 통신판매업신고 제2026-서울-00000호</span>
+        </div>
+    </div>
+
+</footer>
+</body>
+</html>

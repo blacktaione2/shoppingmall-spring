@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title}">ShoppingMall</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            flex-shrink: 0;
+        }
+        .brand-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            flex-shrink: 0;
+        }
+        .brand-main {
+            display: block;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text, #111);
+            line-height: 1.1;
+        }
+        .brand-sub {
+            display: block;
+            font-size: 10px;
+            color: var(--muted, #aaa);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* 헤더 검색창 */
+        .header-search {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            min-width: 0; /* flex 아이템이 내용 때문에 넘치는 것 방지 */
+        }
+        .header-search-box {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #f5f5f5;
+            border: 1px solid transparent;
+            border-radius: 20px;
+            padding: 8px 14px;
+            transition: background .15s, border-color .15s;
+        }
+        .header-search-box:focus-within {
+            background: #fff;
+            border-color: var(--primary, #2563eb);
+        }
+        .header-search-input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            outline: none;
+            font-size: 14px;
+            font-family: inherit;
+            min-width: 0;
+        }
+        .header-search-btn {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            color: var(--muted, #999);
+            display: flex;
+            align-items: center;
+            padding: 2px;
+            flex-shrink: 0;
+        }
+        .header-search-btn:hover {
+            color: var(--primary, #2563eb);
+        }
+
+        /* 검색어 빈 값 안내 문구 (JS 로 표시/숨김 토글) */
+        .header-search { position: relative; }
+        .header-search-hint {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            margin-top: 4px;
+            font-size: 12px;
+            color: #e23744;
+            background: #fff;
+            padding: 4px 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.08);
+            white-space: nowrap;
+            z-index: 10;
+        }
+        .header-search-hint.show { display: block; }
+
+        @media (max-width: 720px) {
+            .header-search { order: 3; flex: 1 0 100%; margin-top: 10px; }
+            .site-header .inner { flex-wrap: wrap; }
+        }
+
+        /* 헤더 우측 여백 확보 */
+        .site-header .inner {
+            padding-right: 28px;
+        }
+
+        /* 우측 네비게이션 (아이콘 + 라벨) */
+        .nav {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+            flex-shrink: 0;
+        }
+        .nav-user {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text, #111);
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .nav-divider {
+            width: 1px;
+            height: 18px;
+            background: var(--muted, #ddd);
+            opacity: 0.4;
+        }
+        .admin-tag {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--primary, #2563eb);
+            background: rgba(37, 99, 235, 0.1);
+            padding: 2px 6px;
+            border-radius: 8px;
+        }
+        .nav .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            text-decoration: none !important;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            color: var(--muted, #666) !important;
+            font-size: 10px !important;
+            font-weight: 400 !important;
+            font-family: inherit;
+            line-height: 1.2;
+            padding: 0;
+        }
+        .nav .nav-item svg {
+            width: 15px;
+            height: 15px;
+        }
+        .nav .nav-item span {
+            white-space: nowrap;
+        }
+        .nav .nav-item:hover {
+            color: var(--primary, #2563eb) !important;
+        }
+        .nav .nav-item.badge-admin {
+            color: var(--primary, #2563eb) !important;
+        }
+    </style>
+    <meta name="fastapi-base-url" th:content="${@environment.getProperty('fastapi.public-url')}">
+    <meta name="chat-token" th:content="${session.chatToken != null ? session.chatToken : ''}">
+</head>
+
+<header th:fragment="header" class="site-header">
+    <div class="inner">
+        <a class="brand" th:href="@{/}">
+            <div class="brand-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                    <line x1="3" y1="6" x2="21" y2="6"/>
+                    <path d="M16 10a4 4 0 0 1-8 0"/>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <span class="brand-main">ShoppingMall</span>
+                <span class="brand-sub">Online Store</span>
+            </div>
+        </a>
+
+        <!-- 검색창: /product/list 가 keyword 파라미터를 받아 상품명 부분검색 결과를 보여줌 -->
+        <form class="header-search" id="header-search-form" th:action="@{/product/list}" method="get">
+            <div class="header-search-box">
+                <input type="text" name="keyword" id="header-search-input" class="header-search-input"
+                       placeholder="상품을 검색해보세요" autocomplete="off">
+                <button type="submit" class="header-search-btn" aria-label="검색">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                </button>
+            </div>
+            <span class="header-search-hint" id="header-search-hint">검색어를 입력해주세요</span>
+        </form>
+        <script>
+            (function () {
+                var form = document.getElementById('header-search-form');
+                var input = document.getElementById('header-search-input');
+                var hint = document.getElementById('header-search-hint');
+                var hideTimer = null;
+                if (!form || !input || !hint) return;
+
+                form.addEventListener('submit', function (e) {
+                    if (input.value.trim() === '') {
+                        e.preventDefault();          // 빈 값이면 페이지 이동 자체를 막는다
+                        hint.classList.add('show');
+                        input.focus();
+                        clearTimeout(hideTimer);
+                        hideTimer = setTimeout(function () {
+                            hint.classList.remove('show');
+                        }, 2000);
+                    }
+                });
+                // 입력을 다시 시작하면 안내 문구는 바로 숨긴다
+                input.addEventListener('input', function () {
+                    hint.classList.remove('show');
+                });
+            })();
+        </script>
+
+        <nav class="nav">
+            <th:block th:if="${session.loginMember != null}">
+                <span class="nav-user">
+                    <span th:text="${session.loginMember.name + '님'}"></span>
+                    <span th:if="${session.loginMember.role == 'ADMIN'}" class="admin-tag">관리자</span>
+                </span>
+
+                <span class="nav-divider"></span>
+
+                <a class="nav-item" th:href="@{/cart/list}">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="9" cy="21" r="1"/>
+                        <circle cx="20" cy="21" r="1"/>
+                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+                    </svg>
+                    <span>장바구니</span>
+                </a>
+
+                <a class="nav-item" th:href="@{/order/list}">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 2h9l3 3v16.5a.5.5 0 0 1-.74.44L15 20l-2 1.5-2-1.5-2 1.5-2-1.5-2.26 1.44A.5.5 0 0 1 4 21V4a2 2 0 0 1 2-2z"/>
+                        <line x1="8" y1="7" x2="16" y2="7"/>
+                        <line x1="8" y1="11" x2="16" y2="11"/>
+                        <line x1="8" y1="15" x2="13" y2="15"/>
+                    </svg>
+                    <span>주문내역</span>
+                </a>
+
+                <a class="nav-item" th:href="@{/member/mypage}">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                    <span>마이페이지</span>
+                </a>
+
+                <form th:action="@{/member/logout}" method="post" style="display:contents;">
+                    <button type="submit" class="nav-item"
+                            onclick="return confirm('로그아웃하시겠습니까?')">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                        <span>로그아웃</span>
+                    </button>
+                </form>
+
+                <span th:if="${session.loginMember.role == 'ADMIN'}" class="nav-divider"></span>
+
+                <a th:if="${session.loginMember.role == 'ADMIN'}"
+                   class="nav-item badge-admin" th:href="@{/admin/products}">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                    <span>관리자 페이지</span>
+                </a>
+            </th:block>
+
+            <th:block th:if="${session.loginMember == null}">
+                <a class="nav-item" th:href="@{/member/loginForm}">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+                        <polyline points="10 17 15 12 10 7"/>
+                        <line x1="15" y1="12" x2="3" y2="12"/>
+                    </svg>
+                    <span>로그인</span>
+                </a>
+                <a class="nav-item" th:href="@{/member/joinForm}">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="8.5" cy="7" r="4"/>
+                        <line x1="20" y1="8" x2="20" y2="14"/>
+                        <line x1="23" y1="11" x2="17" y2="11"/>
+                    </svg>
+                    <span>회원가입</span>
+                </a>
+            </th:block>
+        </nav>
+    </div>
+</header>
+
+</html>

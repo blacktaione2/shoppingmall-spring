@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('상품 목록')}"></head>
+<body>
+<div th:replace="~{fragments/header :: header}"></div>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    var IS_LOGGED_IN = /*[[${session.loginMember != null}]]*/ false;
+    var LOGIN_URL = /*[[@{/member/loginForm}]]*/ '/member/loginForm';
+    /*]]>*/
+</script>
+
+<main class="container">
+    <div th:if="${msg}" class="alert alert-success" th:text="${msg}"></div>
+    <div th:if="${warn}" class="alert alert-warn" th:text="${warn}"></div>
+
+    <div class="list-header-row">
+        <h2 class="section-title" th:if="${keyword != null and !keyword.isEmpty()}">
+            <span th:text="'&quot;' + ${keyword} + '&quot; 검색결과'">검색결과</span>
+        </h2>
+        <h2 class="section-title" th:unless="${keyword != null and !keyword.isEmpty()}">
+            <span th:text="${category != null and !category.isEmpty()} ? ${category} : '전체 상품'">전체 상품</span>
+        </h2>
+        <a th:if="${keyword != null and !keyword.isEmpty()}"
+           class="search-clear-chip"
+           th:href="@{/product/list(lowStockOnly=${lowStockOnly})}">
+            <span class="search-clear-chip-x">✕</span> 검색 초기화
+        </a>
+    </div>
+
+    <!-- 카테고리 빠른 필터 -->
+    <div class="category-cards" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr));margin-bottom:16px;">
+        <a th:href="@{/product/list(keyword=${keyword}, lowStockOnly=${lowStockOnly})}"
+           th:classappend="${category == null or category.isEmpty()} ? ' active' : ''"
+           th:attr="aria-current=${category == null or category.isEmpty()} ? 'page' : null"
+           style="padding:14px 6px;">전체</a>
+        <a th:href="@{/product/list(category='상의', keyword=${keyword}, lowStockOnly=${lowStockOnly})}"
+           th:classappend="${category == '상의'} ? ' active' : ''"
+           th:attr="aria-current=${category == '상의'} ? 'page' : null"
+           style="padding:14px 6px;">상의</a>
+        <a th:href="@{/product/list(category='하의', keyword=${keyword}, lowStockOnly=${lowStockOnly})}"
+           th:classappend="${category == '하의'} ? ' active' : ''"
+           th:attr="aria-current=${category == '하의'} ? 'page' : null"
+           style="padding:14px 6px;">하의</a>
+        <a th:href="@{/product/list(category='신발', keyword=${keyword}, lowStockOnly=${lowStockOnly})}"
+           th:classappend="${category == '신발'} ? ' active' : ''"
+           th:attr="aria-current=${category == '신발'} ? 'page' : null"
+           style="padding:14px 6px;">신발</a>
+        <a th:href="@{/product/list(category='아우터', keyword=${keyword}, lowStockOnly=${lowStockOnly})}"
+           th:classappend="${category == '아우터'} ? ' active' : ''"
+           th:attr="aria-current=${category == '아우터'} ? 'page' : null"
+           style="padding:14px 6px;">아우터</a>
+        <a th:href="@{/product/list(category='전자기기', keyword=${keyword}, lowStockOnly=${lowStockOnly})}"
+           th:classappend="${category == '전자기기'} ? ' active' : ''"
+           th:attr="aria-current=${category == '전자기기'} ? 'page' : null"
+           style="padding:14px 6px;">전자기기</a>
+        <a th:href="@{/product/list(category='뷰티', keyword=${keyword}, lowStockOnly=${lowStockOnly})}"
+           th:classappend="${category == '뷰티'} ? ' active' : ''"
+           th:attr="aria-current=${category == '뷰티'} ? 'page' : null"
+           style="padding:14px 6px;">뷰티</a>
+    </div>
+
+    <!-- 상품 개수 + 필터 옵션 툴바 -->
+    <div class="list-toolbar">
+        <span class="list-count"
+              th:text="${(productList != null ? #lists.size(productList) : 0)} + '개 상품'">0개 상품</span>
+        <div class="list-filters">
+            <a class="filter-toggle" th:classappend="${lowStockOnly} ? ' active' : ''"
+               th:href="@{/product/list(category=${category}, keyword=${keyword}, lowStockOnly=${!lowStockOnly})}">
+                <span class="filter-toggle-box"></span>
+                재고 임박만 보기
+            </a>
+        </div>
+    </div>
+
+    <div th:if="${(productList == null or productList.isEmpty()) and (keyword != null and !keyword.isEmpty())}" class="empty">
+        <span th:text="'&quot;' + ${keyword} + '&quot;에 대한 검색 결과가 없습니다.'">검색 결과가 없습니다.</span>
+    </div>
+    <div th:if="${(productList == null or productList.isEmpty()) and (keyword == null or keyword.isEmpty())}" class="empty">
+        등록된 상품이 없습니다.
+    </div>
+
+    <div class="product-grid" th:unless="${productList == null or productList.isEmpty()}">
+        <div class="product-card" th:each="product : ${productList}" th:if="${product != null}">
+            <a th:href="@{/product/detail(id=${product.productId})}" style="display:block;">
+                <div class="thumb">
+                    <img th:if="${product.imageUrl != null and !product.imageUrl.isEmpty()}"
+                         th:src="${product.imageUrl}" th:alt="${product.name}">
+                    <span th:unless="${product.imageUrl != null and !product.imageUrl.isEmpty()}">이미지 준비중</span>
+                </div>
+                <div class="body">
+                    <span class="cat" th:text="${product.category}">카테고리</span>
+                    <span class="name" th:text="${product.name}">상품명</span>
+                    <span class="price" th:text="${#numbers.formatInteger(product.price, 0, 'COMMA') + '원'}">0원</span>
+
+                    <span class="soldout" th:if="${product.stockQuantity == 0}">품절</span>
+                    <span class="stock-low"
+                          th:if="${product.stockQuantity > 0 and product.stockQuantity <= 9}"
+                          th:text="'재고 ' + ${product.stockQuantity} + '개 남음'">재고 임박</span>
+                    <span class="stock-ok"
+                          th:if="${product.stockQuantity > 9}">재고 충분</span>
+                </div>
+            </a>
+            <div class="body" style="padding-top:0;">
+                <form th:action="@{/cart/add}" method="post" class="cart-form">
+                    <input type="hidden" name="productId" th:value="${product.productId}">
+                    <input type="hidden" name="count" value="1">
+                    <button type="submit" class="btn btn-primary btn-sm btn-block"
+                            th:disabled="${product.stockQuantity == 0}"
+                            th:text="${product.stockQuantity == 0} ? '품절된 상품' : '장바구니 담기'">장바구니 담기</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+<script th:src="@{/js/product/productlist.js}"></script>
+<div th:replace="~{fragments/footer :: footer}"></div>
+<div th:replace="~{fragments/chatbot :: chatbot}"></div>
+</body>
+</html>

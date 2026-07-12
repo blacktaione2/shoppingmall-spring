@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('상품 등록')}"></head>
+<body>
+<div th:replace="~{fragments/header :: header}"></div>
+<main class="container">
+    <div class="form-wrap wide">
+        <h2>상품 등록 (관리자)</h2>
+        <form th:action="@{/product/save}" method="post">
+            <div class="field">
+                <label>상품명</label>
+                <input type="text" name="name" required autofocus>
+            </div>
+            <div class="field">
+                <label>카테고리</label>
+                <select name="category" required>
+                    <option value="상의">상의</option>
+                    <option value="하의">하의</option>
+                    <option value="신발">신발</option>
+                    <option value="아우터">아우터</option>
+                    <option value="전자기기">전자기기</option>
+                    <option value="뷰티">뷰티</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>가격(원)</label>
+                <input type="number" name="price" min="0" required>
+            </div>
+            <div class="field">
+                <label>재고 수량</label>
+                <input type="number" name="stockQuantity" min="0" required>
+            </div>
+            <div class="field">
+                <label>제조사</label>
+                <input type="text" name="manufacturer">
+            </div>
+            <div class="field">
+                <label>이미지 경로 (예: /images/product/sample.jpg)</label>
+                <input type="text" name="imageUrl">
+            </div>
+            <div class="field">
+                <label>상품 설명 (AI 검색 품질을 위해 상세히 작성)</label>
+                <textarea name="description" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">등록하기</button>
+        </form>
+        <div class="form-links">
+            <a th:href="@{/admin/products}">상품 관리 목록으로</a>
+        </div>
+    </div>
+</main>
+<div th:replace="~{fragments/footer :: footer}"></div>
+<div th:replace="~{fragments/chatbot :: chatbot}"></div>
+</body>
+</html>

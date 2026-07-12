@@ -1,0 +1,65 @@
+plugins {
+	id 'java'
+	// 팀 확정 스택: Spring Boot 3.4.1 (기존 파일의 4.1.0 + 존재하지 않는 테스트
+	// 아티팩트 조합은 의존성 해석 단계에서 빌드가 실패해 교정함)
+	id 'org.springframework.boot' version '3.4.1'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+// [필수] Windows 로컬 빌드 시 플랫폼 기본 인코딩(CP949)으로 컴파일되면
+// UTF-8로 저장된 한글 주석/로그 문자열이 깨진 상태로 클래스 파일에 그대로 박힌다
+// (실행 결과가 아니라 컴파일 시점에 영구 손상되므로 반드시 고정해야 한다).
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+}
+
+tasks.withType(Javadoc).configureEach {
+	options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+	systemProperty 'file.encoding', 'UTF-8'
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-mail'
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+	compileOnly 'org.projectlombok:lombok'
+	// Oracle Wallet(cwallet.sso/ewallet.p12) 기반 mTLS 접속에 ojdbc11 만으로는 부족하다.
+	// 이 3개가 없으면 Hibernate 부트스트랩 시 JDBC 커넥션 자체가 조용히 실패하고,
+	// "Unable to determine Dialect without JDBC metadata" 로만 드러난다(진짜 원인이 가려짐).
+	// [주의 — 버전 확신도 낮음] 이 환경은 Maven Central 접근이 막혀있어 실제 버전 존재
+	// 여부를 직접 검증하지 못했다. oraclepki 는 버전 미명시로도 해석됐던 원본 그대로 유지
+	// (Spring Boot 의존성 관리에 걸려있는 것으로 추정). osdt_core/osdt_cert 는 Oracle 이
+	// ojdbc 본체보다 훨씬 낮은 버전대(21.7.0.0)에 오래 고정해 배포하는 관례가 있어 이를
+	// 시도값으로 넣었다 — 빌드 실패 시 아래 안내대로 정확한 버전을 직접 확인해달라.
+	runtimeOnly 'com.oracle.database.jdbc:ojdbc11:23.5.0.24.07'
+	runtimeOnly 'com.oracle.database.security:oraclepki'
+	runtimeOnly 'com.oracle.database.security:osdt_core:21.7.0.0'
+	runtimeOnly 'com.oracle.database.security:osdt_cert:21.7.0.0'
+	annotationProcessor 'org.projectlombok:lombok'
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.springframework.security:spring-security-test'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head>
+<meta charset="UTF-8" />
+<style>
+.kg-header-mini{position:fixed;top:0;left:0;right:0;z-index:1000;background:#fff;border-bottom:1px solid #ededee;font-family:'Pretendard','Apple SD Gothic Neo','Noto Sans KR',-apple-system,sans-serif}
+.kg-header-mini .inner{display:flex;align-items:center;height:60px;max-width:1400px;margin:0 auto;padding:0 40px}
+.kg-header-mini .kg-logo{font-size:21px;font-weight:700;color:#18181b;letter-spacing:-.02em;text-decoration:none}
+.kg-header-mini .kg-logo span{color:#e23744}
+</style>
+</head>
+<body>
+<header class="kg-header-mini">
+  <div class="inner">
+    <a th:href="@{/main}" class="kg-logo">SHOP</a>
+  </div>
+</header>
+</body>
+</html>

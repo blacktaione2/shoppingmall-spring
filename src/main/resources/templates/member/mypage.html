@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head th:replace="~{fragments/header :: head('마이페이지')}"></head>
+<body>
+<div th:replace="~{fragments/header :: header}"></div>
+
+<script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link th:href="@{/css/member.css}" rel="stylesheet">
+<script th:src="@{/js/member.js}" defer></script>
+<style>body { padding-top: 0; }</style>
+
+<div class="mypage-layout">
+    <!-- 좌측 메뉴 -->
+    <aside class="mp-side">
+        <div class="mp-side-title">마이페이지</div>
+        <a class="active"><i class="ti ti-user"></i> 내 정보</a>
+        <a th:href="@{/cart}"><i class="ti ti-shopping-bag"></i> 장바구니</a>
+        <a th:href="@{/chatForm}"><i class="ti ti-message-chatbot"></i> AI 추천 기록</a>
+    </aside>
+
+    <!-- 우측 내 정보 -->
+    <section class="mp-content">
+        <p th:if="${error}" class="mp-alert error" th:text="${error}"></p>
+        <p th:if="${msg}" class="mp-alert success" th:text="${msg}"></p>
+
+        <form id="myForm" th:action="@{/update}" method="post">
+            <input type="hidden" name="id" th:value="${member.loginId}">
+
+            <div class="mp-profile">
+                <div class="mp-avatar" th:text="${#strings.substring(member.name,0,1)}">홍</div>
+                <div class="mp-profile-info">
+                    <div class="mp-name"><span th:text="${member.name}">홍길동</span><span class="mp-badge">일반회원</span></div>
+                    <div class="mp-id" th:text="'@' + ${member.loginId}">@hong</div>
+                </div>
+                <button type="button" id="editBtn" class="mp-edit-btn" onclick="enableEdit()"><i class="ti ti-edit"></i> 수정</button>
+            </div>
+
+            <!-- 보기 모드 -->
+            <div class="mp-rows" id="viewRows">
+                <div class="mp-row"><span class="mp-label"><i class="ti ti-id"></i> 아이디</span><span class="mp-value" th:text="${member.loginId}">hong</span></div>
+                <div class="mp-row"><span class="mp-label"><i class="ti ti-mail"></i> 이메일</span><span class="mp-value" th:text="${member.email}">-</span></div>
+                <div class="mp-row"><span class="mp-label"><i class="ti ti-phone"></i> 전화번호</span><span class="mp-value" th:text="${member.phone}">-</span></div>
+                <div class="mp-row"><span class="mp-label"><i class="ti ti-user"></i> 성별</span>
+                    <span class="mp-value" th:text="${member.gender == 'M' ? '남성' : (member.gender == 'F' ? '여성' : (member.gender == 'OTHER' ? '기타' : '-'))}">-</span></div>
+                <div class="mp-row"><span class="mp-label"><i class="ti ti-cake"></i> 생년월일</span><span class="mp-value" th:text="${member.birthDate} ?: '-'">-</span></div>
+                <div class="mp-row"><span class="mp-label"><i class="ti ti-map-pin"></i> 주소</span>
+                    <span class="mp-value" th:text="${member.address} ?: '-'">-</span></div>
+            </div>
+
+            <!-- 수정 모드 -->
+            <div class="mp-edit" id="editFields" style="display:none;">
+                <div class="mp-field"><label>이름</label><input type="text" name="name" th:value="${member.name}"></div>
+                <div class="mp-field"><label>이메일</label><input type="email" name="email" th:value="${member.email}"></div>
+                <div class="mp-field"><label>전화번호</label><input type="text" name="phone" th:value="${member.phone}"></div>
+                <div class="mp-field"><label>성별</label>
+                    <div class="gender-wrap">
+                        <label><input type="radio" name="gender" value="M" th:checked="${member.gender == 'M'}"> 남성</label>
+                        <label><input type="radio" name="gender" value="F" th:checked="${member.gender == 'F'}"> 여성</label>
+                        <label><input type="radio" name="gender" value="OTHER" th:checked="${member.gender == 'OTHER'}"> 기타</label>
+                    </div>
+                </div>
+                <div class="mp-field"><label>생년월일</label><input type="date" name="birthDate" th:value="${member.birthDate}"></div>
+                <div class="mp-field"><label>주소</label>
+                    <div class="input-btn-wrap" style="margin-bottom:8px;">
+                        <input type="text" id="address" name="address" th:value="${member.address}" placeholder="주소">
+                        <button type="button" class="btn-sub" onclick="searchAddrSingle()">주소검색</button>
+                    </div>
+                </div>
+                <div class="mp-field"><label>비밀번호 변경 <span class="mp-optional">(변경 시에만 입력)</span></label>
+                    <input type="password" name="currentPwd" placeholder="현재 비밀번호" style="margin-bottom:8px;">
+                    <input type="password" name="pwd" placeholder="새 비밀번호">
+                </div>
+                <div class="mp-actions">
+                    <button type="button" class="btn-ghost" onclick="cancelEdit()">취소</button>
+                    <button type="submit" class="btn-main">저장하기</button>
+                </div>
+            </div>
+        </form>
+
+        <div class="mp-foot" id="viewFooter">
+            <a th:href="@{/delete}" class="mp-delete2" onclick="return confirm('정말 탈퇴하시겠습니까?')">회원 탈퇴</a>
+        </div>
+    </section>
+</div>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+
+<script>
+    function enableEdit() {
+        document.getElementById('viewRows').style.display = 'none';
+        document.getElementById('viewFooter').style.display = 'none';
+        document.getElementById('editBtn').style.display = 'none';
+        document.getElementById('editFields').style.display = 'block';
+    }
+    function cancelEdit() {
+        document.getElementById('viewRows').style.display = 'block';
+        document.getElementById('viewFooter').style.display = 'block';
+        document.getElementById('editBtn').style.display = 'inline-flex';
+        document.getElementById('editFields').style.display = 'none';
+    }
+</script>
+<script th:if="${error}">document.addEventListener('DOMContentLoaded', enableEdit);</script>
+
+<!-- 플로팅 AI 챗봇 (데스크톱: /chatForm 팝업 열기 / 모바일: 인라인 패널) -->
+<div th:replace="~{fragments/chatbot :: chatbot}"></div>
+</body>
+</html>

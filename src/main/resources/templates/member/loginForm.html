@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>로그인</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <link th:href="@{/css/member.css}" rel="stylesheet">
+    <script th:src="@{/js/member.js}" defer></script>
+</head>
+<body>
+<div th:replace="~{layouts/headerMini}"></div>
+
+<div class="auth-page">
+    <div class="auth">
+        <div class="auth-l">
+            <a th:href="@{/main}" class="auth-logo">SHOP</a>
+            <div class="auth-tag">트렌디한 스타일,<br>가장 쉽게.</div>
+            <div class="auth-msg">로그인하면 AI가<br>당신에게 맞는 옷을 골라줘요.</div>
+            <div class="spines">
+                <span class="sp"></span><span class="sp"></span><span class="sp"></span>
+                <span class="sp"></span><span class="sp"></span><span class="sp"></span>
+            </div>
+        </div>
+        <div class="auth-r">
+            <div class="auth-bar"></div>
+            <div class="auth-title">로그인</div>
+            <p class="auth-desc">계정에 로그인하고 나만의 쇼핑을 시작하세요.</p>
+            <form th:action="@{/login}" method="post">
+                <input type="hidden" name="redirect" th:value="${param.redirect}">
+                <div class="ifield"><i class="ti ti-user"></i><input type="text" name="id" placeholder="아이디" required></div>
+                <div class="ifield"><i class="ti ti-lock"></i><input type="password" name="pwd" placeholder="비밀번호" required></div>
+                <p th:if="${msg}" class="error-msg" th:text="${msg}"></p>
+                <button type="submit" class="btn-main">로그인</button>
+            </form>
+            <div class="links">
+                <a th:href="@{/joinForm}">회원가입</a><span>|</span>
+                <a th:href="@{/findIdForm}">아이디 찾기</a><span>|</span>
+                <a th:href="@{/findPwdForm}">비밀번호 찾기</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layouts/footer}"></div>
+
+<!-- 플로팅 AI 챗봇 (데스크톱: /chatForm 팝업 열기 / 모바일: 인라인 패널) -->
+<div th:replace="~{fragments/chatbot :: chatbot}"></div>
+</body>
+</html>

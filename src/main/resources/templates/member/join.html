@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>회원가입 완료</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <link th:href="@{/css/member.css}" rel="stylesheet">
+</head>
+<body>
+<div th:replace="~{layouts/headerMini}"></div>
+
+<div class="card-page">
+    <div class="card-box">
+        <div class="card-icon success"><i class="ti ti-circle-check"></i></div>
+        <div class="card-title">회원가입 완료</div>
+        <p class="card-desc"><b th:text="${member.name}">홍길동</b>님, 가입을 환영합니다!<br>지금 바로 로그인하고 쇼핑을 시작해보세요.</p>
+        <a th:href="@{/loginForm}" class="btn-main">로그인하러 가기</a>
+        <a th:href="@{/main}" class="card-sub-link">홈으로</a>
+    </div>
+</div>
+
+<div th:replace="~{layouts/footer}"></div>
+
+<!-- 플로팅 AI 챗봇 (데스크톱: /chatForm 팝업 열기 / 모바일: 인라인 패널) -->
+<div th:replace="~{fragments/chatbot :: chatbot}"></div>
+</body>
+</html>

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head></head>
+<body>
+
+<th:block th:fragment="chatbot">
+
+  <!-- CSS: fragment 안에 있어야 include 시 같이 로드됨 -->
+  <style>
+    /* 버튼 공통 스타일 (바깥 버튼 / 패널에 붙어있는 거울 버튼 둘 다 사용) */
+    .cb-bubble-btn {
+      z-index: 1002;
+      width: 58px;
+      height: 130px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 12px 0 0 12px;
+      cursor: pointer;
+      box-shadow: -2px 0 10px rgba(0,0,0,0.18);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+    }
+    .cb-bubble-btn:hover { background: #1d4ed8; }
+
+    /* 평소: 화면 오른쪽 벽에 딱 붙는 직사각형 버튼 (DOM 이동 없이, 패널이 열리면 페이드아웃만 함) */
+    #chatbot-bubble {
+      position: fixed;
+      top: 50%;
+      right: 0;
+      transform: translateY(-50%);
+      transition: opacity 0.15s, background 0.2s, width 0.2s;
+    }
+    #chatbot-bubble:hover { width: 62px; }
+    #chatbot-bubble.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* 패널 안쪽에 처음부터 고정 배치된 "거울" 버튼 - DOM 이동 없이 cb-inner와 함께 슬라이드됨 */
+    .cb-bubble-mirror {
+      position: absolute;
+      top: 50%;
+      left: -58px;
+      transform: translateY(-50%);
+    }
+    .cb-bubble-icon { font-size: 20px; line-height: 1; }
+    .cb-bubble-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.5;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+
+    /* 펼쳐질 때: 화면 전체를 덮는 패널(바깥 영역은 투명, 클릭도 통과) */
+    #chatbot-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      z-index: 1000;
+      width: 100vw;
+      height: 100vh;
+      background: transparent;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      color: #222;
+      pointer-events: none;
+    }
+    /* [수정] 패널 전체를 클릭 통과시켜 배경 사이트를 그대로 조작할 수 있게 한다.
+       .cb-inner 는 아래에서 자체적으로 pointer-events:auto 이므로 채팅창 자체는
+       그대로 클릭된다 (부모가 none이어도 자식의 auto는 유효). */
+
+    /* 패널이 전체 화면을 덮을 때, 내부 콘텐츠는 오른쪽에서 슬라이드 인 (버튼도 자식이 되면 함께 슬라이드) */
+    #chatbot-panel .cb-inner {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100%;
+      margin-left: auto;
+      background: #f5f5f5;
+      display: flex;
+      flex-direction: column;
+      box-shadow: -6px 0 32px rgba(0,0,0,0.25);
+      transform: translateX(100%);
+      transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: auto;
+      will-change: transform;
+    }
+    #chatbot-panel.open .cb-inner { transform: translateX(0); }
+
+    /* 새로고침 시 상태 복원용: 이 클래스가 있는 동안은 transition 없이 즉시 반영 */
+    #chatbot-panel.cb-no-anim .cb-inner { transition: none !important; }
+    #chatbot-bubble.cb-no-anim { transition: none !important; }
+
+    /* [팀원 개선 이식] 배경 스크롤 잠금은 overflow:hidden CSS 대신 JS 이벤트 차단 방식으로
+       변경 — body overflow 를 건드리면 sticky 헤더 등 레이아웃과 충돌해 화면이 잘리는
+       부작용이 있었음(chatbot.js lockBodyScroll 참고) */
+    @media (max-width: 480px) {
+      #chatbot-bubble { width: 50px; height: 110px; right: 0; }
+      .cb-bubble-icon { font-size: 16px; }
+      .cb-bubble-label { font-size: 10px; line-height: 1.4; }
+      #chatbot-panel .cb-inner { max-width: 100%; }
+    }
+
+    .cb-header {
+      background: #fff;
+      border-bottom: 1px solid #eee;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      cursor: move;
+      user-select: none;
+      position: relative;
+      z-index: 6;
+    }
+    .cb-header-left { display: flex; align-items: center; gap: 10px; }
+    .cb-header-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: #2563eb;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+    }
+    .cb-header-title { font-size: 14px; font-weight: 700; color: #111; }
+    .cb-header-subtitle { font-size: 11px; color: #aaa; margin-top: 1px; }
+    .cb-header-btns { display: flex; gap: 6px; }
+    .cb-header-btns button {
+      border: none; background: transparent; cursor: pointer;
+      font-size: 12px; color: #999; font-family: inherit;
+      padding: 4px 6px; border-radius: 6px;
+    }
+    .cb-header-btns button:hover { background: #f0f0f0; color: #555; }
+    .cb-header-btns .cb-menu {
+      font-size: 16px;
+      padding: 4px 8px;
+    }
+    .cb-header-btns .cb-new-chat-icon {
+      font-size: 12px;
+      font-weight: 700;
+      color: #2563eb;
+      padding: 4px 8px;
+    }
+    .cb-header-btns .cb-new-chat-icon:hover { background: #eef2ff; color: #1d4ed8; }
+
+    /* [버그 수정] 헤더 아래 영역(메시지 body~입력창)을 감싸는 래퍼.
+       cb-sessions-overlay 가 여기 기준으로 덮이게 해서, 오버레이가 헤더
+       "뒤"(같은 좌표 top:0)부터 시작해 목록 첫 항목이 헤더에 가려 시작점이
+       달라 보이던 문제를 해결한다(오버레이는 이제 헤더 밑에서부터만 덮음). */
+    .cb-content {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 대화 목록 사이드바 오버레이 (A안: 패널 안에서 접었다 펼치는 방식)
+       [버그 수정] #chatbot-panel 이 클릭 통과를 위해 100vw 로 넓게 잡혀있어서,
+       translateX(-100%) 만으로는 "닫힘" 상태가 패널 옆으로 밀려나 화면 안에 그대로
+       남아(흰 배경이라 보임) 대화창 옆에 별도 박스처럼 보이는 문제가 있었다.
+       opacity/pointer-events 를 같이 꺼서 실제로 안 보이고 클릭도 안 되게 한다. */
+    .cb-sessions-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(-100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.24s ease, opacity 0.24s ease;
+      z-index: 5;
+    }
+    .cb-sessions-overlay.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .cb-sessions-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 8px;
+    }
+    .cb-session-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      color: #333;
+    }
+    .cb-session-item:hover { background: #f5f7fb; }
+    .cb-session-item.active { background: #eef2ff; color: #2563eb; font-weight: 700; }
+    .cb-session-title {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cb-session-delete {
+      border: none;
+      background: transparent;
+      color: #bbb;
+      font-size: 13px;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .cb-session-delete:hover { background: #fde8e8; color: #e23744; }
+    .cb-sessions-empty {
+      padding: 24px 12px;
+      text-align: center;
+      color: #aaa;
+      font-size: 12px;
+    }
+
+    #cb-body {
+      flex: 1; overflow-y: auto;
+      padding: 16px;
+      display: flex; flex-direction: column; gap: 8px;
+      overscroll-behavior: contain;
+    }
+
+    .cb-msg {
+      max-width: 80%;
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .cb-msg.user {
+      align-self: flex-end;
+      background: #2563eb;
+      color: #fff;
+      border-top-right-radius: 4px;
+    }
+    .cb-msg.bot {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid #eee;
+      border-top-left-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .cb-msg.error {
+      align-self: flex-start;
+      background: #fff3f3;
+      border: 1px solid #fcc;
+      color: #c00;
+      border-top-left-radius: 4px;
+    }
+
+    /* [응답 대기 UI] 첫 청크 도착 전 "멈춘 게 아니다"를 보여주는 점 3개 애니메이션 */
+    .cb-typing {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 0;
+    }
+    .cb-typing span {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #bbb;
+      animation: cb-typing-bounce 1.2s infinite ease-in-out;
+    }
+    .cb-typing span:nth-child(2) { animation-delay: 0.15s; }
+    .cb-typing span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes cb-typing-bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+      30% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    /* [상품 카드] AI 답변에 딸린 검색 근거 상품 - 썸네일 + 상세 페이지 링크 */
+    .cb-sources {
+      align-self: flex-start;
+      max-width: 80%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cb-source-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      background: #fff;
+      border: 1px solid #eee;
+      border-radius: 12px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    a.cb-source-card:hover { border-color: #2563eb; background: #f8faff; }
+    .cb-source-thumb {
+      width: 48px; height: 48px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #f0f0f0;
+      flex-shrink: 0;
+    }
+    .cb-source-info { min-width: 0; flex: 1; }
+    .cb-source-name {
+      font-size: 12.5px; font-weight: 700; color: #222;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .cb-source-price { font-size: 11.5px; color: #2563eb; margin-top: 2px; }
+
+    #cb-quick {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      padding: 0 16px 12px;
+    }
+    #cb-quick button {
+      padding: 6px 11px; border: 1px solid #2563eb;
+      border-radius: 18px; font-size: 11px; color: #2563eb;
+      background: #fff; cursor: pointer; font-family: inherit;
+      transition: background 0.15s, color 0.15s;
+    }
+    #cb-quick button:hover { background: #2563eb; color: #fff; }
+
+    #cb-guest-note {
+      font-size: 11px; color: #999;
+      padding: 6px 16px 10px;
+      background: #fafafa;
+      border-top: 1px solid #eee;
+      flex-shrink: 0;
+    }
+
+    .cb-footer {
+      background: #fff; border-top: 1px solid #eee;
+      padding: 12px 14px; flex-shrink: 0;
+    }
+    .cb-input-wrap { display: flex; gap: 8px; align-items: flex-end; }
+    #cb-input {
+      flex: 1; border: 1.5px solid #eee; border-radius: 10px;
+      padding: 10px 13px; font-size: 13px; font-family: inherit;
+      resize: none; outline: none; line-height: 1.5;
+      max-height: 90px; transition: border-color 0.15s;
+    }
+    #cb-input:focus { border-color: #2563eb; }
+    #cb-send {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: #2563eb; color: #fff; border: none;
+      cursor: pointer; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: background 0.15s;
+    }
+    #cb-send:hover { background: #1d4ed8; }
+    #cb-send:disabled { background: #ddd; cursor: default; }
+
+    #cb-mic {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: #fff; color: #2563eb; border: 1.5px solid #2563eb;
+      cursor: pointer; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: background 0.15s, color 0.15s;
+    }
+    #cb-mic:hover { background: #eef2ff; }
+    #cb-mic.recording { background: #e23744; color: #fff; border-color: #e23744; }
+    #cb-mic:disabled { background: #ddd; color: #999; border-color: #ddd; cursor: default; }
+  </style>
+
+  <!-- 평소 떠 있는 직사각형 버튼 (아이콘 + 텍스트) -->
+  <button type="button" id="chatbot-bubble" class="cb-bubble-btn" aria-label="AI 챗봇 열기"
+          th:data-fastapi-url="${@environment.getProperty('fastapi.public-url')}"
+          th:data-chat-token="${session.chatToken != null ? session.chatToken : ''}">
+    <span class="cb-bubble-icon">💬</span>
+    <span class="cb-bubble-label">AI<br>쇼<br>핑</span>
+  </button>
+
+  <!-- 챗봇 패널: 열리면 화면 전체를 덮음 -->
+  <div id="chatbot-panel" role="dialog" aria-label="AI 쇼핑 도우미">
+    <div class="cb-inner">
+
+      <!-- 패널 안에 처음부터 고정 배치된 거울 버튼: cb-inner와 함께 슬라이드되며, 클릭 시 닫힘 -->
+      <button type="button" id="chatbot-bubble-mirror" class="cb-bubble-btn cb-bubble-mirror" aria-label="AI 챗봇 닫기">
+        <span class="cb-bubble-icon">💬</span>
+        <span class="cb-bubble-label">AI<br>쇼<br>핑</span>
+      </button>
+
+      <div class="cb-header">
+        <div class="cb-header-left">
+          <div class="cb-header-avatar">💬</div>
+          <div>
+            <div class="cb-header-title">AI 쇼핑 도우미</div>
+            <div class="cb-header-subtitle">무엇이든 물어보세요</div>
+          </div>
+        </div>
+        <div class="cb-header-btns">
+          <button type="button" class="cb-menu" title="대화 목록" aria-label="대화 목록">☰</button>
+          <button type="button" id="cb-new-chat" class="cb-new-chat-icon" title="새 대화" aria-label="새 대화">+ 새 대화</button>
+          <button type="button" class="cb-close">✕</button>
+        </div>
+      </div>
+
+      <div class="cb-content">
+        <div id="cb-sessions-overlay" class="cb-sessions-overlay">
+          <div id="cb-sessions-list" class="cb-sessions-list"></div>
+        </div>
+
+        <div id="cb-body">
+          <div class="cb-msg bot">안녕하세요! 찾으시는 상품이나 궁금한 점을 편하게 물어보세요. 😊</div>
+        </div>
+
+        <div id="cb-quick">
+          <button type="button">겨울에 따뜻한 옷 추천해줘</button>
+          <button type="button">5만원 이하 상의 보여줘</button>
+          <button type="button">배송 얼마나 걸려요?</button>
+        </div>
+
+        <div id="cb-guest-note" style="display:none;">
+          ※ 비로그인 상태에서는 주문 조회를 제외한 기능만 이용할 수 있어요.
+        </div>
+
+        <div class="cb-footer">
+          <div class="cb-input-wrap">
+            <textarea id="cb-input" placeholder="메시지를 입력하세요..." autocomplete="off" rows="1"></textarea>
+            <button id="cb-mic" type="button" title="음성으로 질문하기" aria-label="음성 입력">🎤</button>
+            <button id="cb-send">➤</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script th:src="@{/js/chatbot.js}"></script>
+</th:block>
+</body>
+</html>
